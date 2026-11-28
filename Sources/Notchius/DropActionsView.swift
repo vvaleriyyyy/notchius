@@ -107,15 +107,26 @@ struct RootDropDelegate: DropDelegate {
     let state: NotchState
     let shelf: ShelfStore
 
-    func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [.fileURL]) }
+    /// Окно выше панели (под самую высокую вкладку) — файлы принимаем только над видимой панелью.
+    private func overPanel(_ info: DropInfo) -> Bool {
+        info.location.y <= (state.isOpen ? state.openSize.height : state.notchSize.height) + 8
+    }
+
+    func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [.fileURL]) && overPanel(info) }
 
     func dropEntered(info: DropInfo) {
+        guard overPanel(info) else { return }
         state.isDropTargeted = true
         if !state.internalDrag { state.fileDragActive = true }
         update(info)
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
+        guard overPanel(info) else {
+            if state.isDropTargeted { dropExited(info: info) }
+            return DropProposal(operation: .forbidden)
+        }
+        if !state.isDropTargeted { dropEntered(info: info) }
         update(info)
         return DropProposal(operation: .copy)
     }
@@ -126,6 +137,7 @@ struct RootDropDelegate: DropDelegate {
     }
 
     func performDrop(info: DropInfo) -> Bool {
+        guard overPanel(info) else { return false }
         let action = state.fileDragActive ? (state.hoveredDropAction ?? .shelf) : .shelf
         state.isDropTargeted = false
         state.hoveredDropAction = nil

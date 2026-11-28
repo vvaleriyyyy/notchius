@@ -1,6 +1,5 @@
 import AppKit
 import Carbon
-import Combine
 import SwiftUI
 
 final class NotchPanel: NSPanel {
@@ -26,10 +25,12 @@ final class NotchPanel: NSPanel {
 
 final class NotchController {
     /// Окно чуть больше панели, чтобы поместилась тень.
-    private func windowSize(for tab: Tab) -> CGSize {
-        let o = NotchState.openSize(for: tab)
-        return CGSize(width: o.width + 40, height: o.height + 28)
-    }
+    /// Окно всегда под самую высокую вкладку: если менять его размер при переключении,
+    /// содержимое на кадр съезжает, пока SwiftUI не перерисуется. Прозрачная часть окна клики пропускает.
+    private static let windowSize: CGSize = {
+        let tallest = Tab.allCases.map { NotchState.openSize(for: $0) }.max { $0.height < $1.height }!
+        return CGSize(width: tallest.width + 40, height: tallest.height + 28)
+    }()
 
     let state = NotchState()
     let music = MusicService()
@@ -52,7 +53,6 @@ final class NotchController {
     private var enteredAt: Date?
     private var leftAt: Date?
     private var releasedAt: Date?
-    private var tabSub: AnyCancellable?
 
     init() {
         let root = NotchRootView()
@@ -70,12 +70,6 @@ final class NotchController {
         panel.contentView = NSHostingView(rootView: root)
         reposition()
         panel.orderFrontRegardless()
-
-        // $tab срабатывает до смены значения. Если менять окно прямо тут, setFrame перерисует
-        // SwiftUI со старой вкладкой и обновление потеряется — поэтому ждём следующего прохода.
-        tabSub = state.$tab.removeDuplicates()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] tab in self?.tabChanged(to: tab) }
 
         screenshots.onNew = { [weak self] url in
             guard let self else { return }
@@ -192,27 +186,9 @@ final class NotchController {
             // Экран без чёлки: рисуем небольшую «псевдо-чёлку» высотой со строку меню.
             state.notchSize = CGSize(width: 185, height: max(24, f.maxY - s.visibleFrame.maxY))
         }
-        applyFrame(for: state.tab)
-    }
-
-    private func applyFrame(for tab: Tab) {
-        let f = screen.frame
-        let w = windowSize(for: tab)
-        let frame = NSRect(x: f.midX - w.width / 2, y: f.maxY - w.height, width: w.width, height: w.height)
-        if panel.frame != frame { panel.setFrame(frame, display: true) }
-    }
-
-    /// Окно растёт сразу, чтобы анимация панели не обрезалась; уменьшается, когда анимация закончилась.
-    private func tabChanged(to tab: Tab) {
-        let new = windowSize(for: tab)
-        if new.height >= panel.frame.height - 0.5 {
-            applyFrame(for: tab)
-            return
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
-            guard let self, self.state.tab == tab else { return }
-            self.applyFrame(for: tab)
-        }
+        let w = Self.windowSize
+        panel.setFrame(NSRect(x: f.midX - w.width / 2, y: f.maxY - w.height, width: w.width, height: w.height),
+                       display: true)
     }
 
     private func tick() {
