@@ -1,0 +1,16 @@
+.DS_Store
+.build/
+build/
+.swiftpm/
+*.xcodeproj/xcuserdata/
+DerivedData/
+
+# Видео-референсы (записи экрана) — только локально
+*.mp4
+*.mov
+
+.env
+.env.*
+!.env.example
+*.log
+.claude/settings.local.json

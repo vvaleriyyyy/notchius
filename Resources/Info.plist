@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>app.darik.notch</string>
+	<key>CFBundleName</key>
+	<string>Notchius</string>
+	<key>CFBundleDisplayName</key>
+	<string>Notchius</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleExecutable</key>
+	<string>Notchius</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Notchius показывает ближайшие встречи в чёлке. Данные читаются только на этом Mac и никуда не отправляются.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Notchius показывает и добавляет задачи из «Напоминаний». Данные никуда не отправляются.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Notchius показывает текущий трек и управляет воспроизведением в Apple Music и Spotify.</string>
+</dict>
+</plist>
