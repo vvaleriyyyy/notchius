@@ -241,6 +241,11 @@ final class NotchController {
         if let tab, state.isVisible(tab) { state.tab = tab }
         state.isOpen = true
         panel.ignoresMouseEvents = false
+        // На полке сразу берём клавиатуру, чтобы пробел открыл отмеченные файлы без лишнего клика.
+        // Фокус вернётся предыдущему приложению, когда панель свернётся (см. close()).
+        if state.tab == .shelf, !shelf.items.isEmpty {
+            panel.makeKeyAndOrderFront(nil)
+        }
         music.poll()
         calendar.refresh()
         reminders.refresh()
