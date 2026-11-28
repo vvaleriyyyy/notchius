@@ -126,7 +126,7 @@ final class NotchController {
         // Клик в любом другом приложении сворачивает панель.
         // Глобальный монитор мыши не требует разрешения Универсального доступа.
         NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            guard let self, self.state.isOpen, !self.state.isPinned else { return }
+            guard let self, self.state.isOpen, !self.state.isPinned, !self.preview.containsMouse else { return }
             self.close()
         }
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in

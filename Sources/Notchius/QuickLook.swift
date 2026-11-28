@@ -25,9 +25,17 @@ final class ShelfPreview: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDele
         panel.delegate = self
         panel.currentPreviewItemIndex = 0
         panel.reloadData()
+        // Клик по картинке уводит фокус в системный процесс — окно не должно от этого прятаться.
+        panel.hidesOnDeactivate = false
         panel.makeKeyAndOrderFront(nil)
         // Панель чёлки висит выше меню — поднимаем просмотр над ней.
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 4)
+    }
+
+    /// Курсор над окном просмотра. Картинку в нём рисует отдельный системный процесс,
+    /// поэтому клики по ней приходят к нам как клики «в другом приложении».
+    var containsMouse: Bool {
+        isVisible && QLPreviewPanel.shared().frame.contains(NSEvent.mouseLocation)
     }
 
     func close() {
