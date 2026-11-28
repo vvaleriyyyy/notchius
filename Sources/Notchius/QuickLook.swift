@@ -7,6 +7,8 @@ final class ShelfPreview: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDele
     static let shared = ShelfPreview()
 
     private var urls: [URL] = []
+    /// Просмотр закрылся любым способом (пробел, Esc, крестик).
+    var onClose: () -> Void = {}
 
     var isVisible: Bool {
         QLPreviewPanel.sharedPreviewPanelExists() && QLPreviewPanel.shared().isVisible
@@ -19,8 +21,9 @@ final class ShelfPreview: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDele
         }
         guard !urls.isEmpty, let panel = QLPreviewPanel.shared() else { return }
         self.urls = urls
-        // Live Text и стрелки работают, только когда окно просмотра в фокусе.
-        NSApp.activate()
+        // Live Text, ⌘C и стрелки работают, только когда окно просмотра в фокусе.
+        // Вежливый activate() система может проигнорировать — тогда клавиши уходят в чужое приложение.
+        NSApp.activate(ignoringOtherApps: true)
         panel.dataSource = self
         panel.delegate = self
         panel.currentPreviewItemIndex = 0
@@ -54,6 +57,10 @@ final class ShelfPreview: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDele
     func end(_ panel: QLPreviewPanel) {
         panel.dataSource = nil
         panel.delegate = nil
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.isVisible else { return }
+            self.onClose()
+        }
     }
 
     func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int {

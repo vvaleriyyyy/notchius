@@ -129,6 +129,12 @@ final class NotchController {
             guard let self, self.state.isOpen, !self.state.isPinned, !self.preview.containsMouse else { return }
             self.close()
         }
+        // После просмотра клавиатура возвращается в панель — пробел снова откроет файл.
+        preview.onClose = { [weak self] in
+            guard let self, self.state.isOpen else { return }
+            self.state.peekUntil = Date().addingTimeInterval(1.5)
+            self.panel.makeKey()
+        }
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
             return self.handleKey(event) ? nil : event
@@ -141,7 +147,6 @@ final class NotchController {
         // Открытый просмотр закрывается пробелом и Esc, а панель остаётся на месте.
         if preview.isVisible, esc || space {
             preview.close()
-            state.peekUntil = Date().addingTimeInterval(1.5)
             return true
         }
         guard state.isOpen else { return false }
@@ -254,9 +259,13 @@ final class NotchController {
         // Возвращаем клавиатуру активному приложению, если панель забрала фокус, —
         // уже после анимации, чтобы не оборвать её.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-            guard let self, !self.state.isOpen, self.panel.isKeyWindow else { return }
-            self.panel.orderOut(nil)
-            self.panel.orderFrontRegardless()
+            guard let self, !self.state.isOpen else { return }
+            if self.panel.isKeyWindow {
+                self.panel.orderOut(nil)
+                self.panel.orderFrontRegardless()
+            }
+            // Просмотр активировал приложение — отдаём фокус тому, кто был до нас.
+            if NSApp.isActive { NSApp.deactivate() }
         }
     }
 }
