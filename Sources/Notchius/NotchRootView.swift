@@ -23,7 +23,7 @@ struct NotchRootView: View {
         let open = state.isOpen
         let extra: CGFloat = message != nil ? 2 * 120 : showsTimer ? 2 * 62 : 0
         let closedSize = CGSize(width: state.notchSize.width + extra, height: state.notchSize.height)
-        let size = open ? NotchController.openSize : closedSize
+        let size = open ? state.openSize : closedSize
         let shape = UnevenRoundedRectangle(bottomLeadingRadius: open ? 24 : 10,
                                            bottomTrailingRadius: open ? 24 : 10,
                                            style: .continuous)
@@ -64,7 +64,7 @@ struct NotchRootView: View {
                 .transition(.opacity)
             }
             PanelContent()
-                .frame(width: NotchController.openSize.width, height: NotchController.openSize.height,
+                .frame(width: state.openSize.width, height: state.openSize.height,
                        alignment: .top)
                 .opacity(open ? 1 : 0)
                 .blur(radius: open ? 0 : 8)
@@ -80,6 +80,7 @@ struct NotchRootView: View {
         .animation(open ? .spring(response: 0.42, dampingFraction: 0.8)
                         : .spring(response: 0.34, dampingFraction: 1),
                    value: open)
+        .animation(.spring(response: 0.42, dampingFraction: 0.8), value: state.tab)
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: showsTimer)
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: message?.text)
         .coordinateSpace(name: Self.space)
@@ -202,13 +203,22 @@ private struct Sidebar: View {
         .frame(width: 44)
     }
 
+    @ViewBuilder
+    private func tabIcon(_ tab: Tab, side: CGFloat) -> some View {
+        if tab == .agents {
+            RobotGlyph().frame(width: side * 0.56, height: side * 0.56)
+        } else {
+            Image(systemName: tab.icon)
+                .font(.system(size: side * 0.46, weight: .medium))
+        }
+    }
+
     private func button(_ tab: Tab, side: CGFloat) -> some View {
         let selected = state.tab == tab
         return Button {
             state.tab = tab
         } label: {
-            Image(systemName: tab.icon)
-                .font(.system(size: side * 0.46, weight: .medium))
+            tabIcon(tab, side: side)
                 .frame(width: side + 4, height: side)
                 .foregroundStyle(selected ? .black : Theme.secondary)
                 .background(
@@ -321,5 +331,32 @@ struct EmptyHint: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Значок робота для вкладки «Агенты» (в SF Symbols такого нет). Рисуется цветом foregroundStyle.
+struct RobotGlyph: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let u = min(size.width, size.height) / 20
+            let ox = (size.width - 20 * u) / 2, oy = (size.height - 20 * u) / 2
+            func r(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
+                CGRect(x: ox + x * u, y: oy + y * u, width: w * u, height: h * u)
+            }
+            let c = GraphicsContext.Shading.foreground
+            // голова
+            ctx.fill(Path(roundedRect: r(3, 6, 14, 12), cornerRadius: 3.5 * u, style: .continuous), with: c)
+            // уши
+            ctx.fill(Path(roundedRect: r(0.5, 10, 2, 4.5), cornerRadius: 1 * u), with: c)
+            ctx.fill(Path(roundedRect: r(17.5, 10, 2, 4.5), cornerRadius: 1 * u), with: c)
+            // антенна
+            ctx.fill(Path(r(9.2, 3, 1.6, 3.5)), with: c)
+            ctx.fill(Path(ellipseIn: r(8, 0.5, 4, 4)), with: c)
+            // глаза вырезаны
+            ctx.blendMode = .destinationOut
+            ctx.fill(Path(ellipseIn: r(5.8, 9.8, 3, 3.4)), with: .color(.black))
+            ctx.fill(Path(ellipseIn: r(11.2, 9.8, 3, 3.4)), with: .color(.black))
+            ctx.fill(Path(roundedRect: r(7.5, 15, 5, 1.2), cornerRadius: 0.6 * u), with: .color(.black))
+        }
     }
 }

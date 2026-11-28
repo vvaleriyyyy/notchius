@@ -1,5 +1,6 @@
 import AppKit
 import Carbon
+import Combine
 import SwiftUI
 
 final class NotchPanel: NSPanel {
@@ -24,9 +25,11 @@ final class NotchPanel: NSPanel {
 }
 
 final class NotchController {
-    static let openSize = CGSize(width: 660, height: 220)
     /// Окно чуть больше панели, чтобы поместилась тень.
-    static let windowSize = CGSize(width: openSize.width + 40, height: openSize.height + 28)
+    private func windowSize(for tab: Tab) -> CGSize {
+        let o = NotchState.openSize(for: tab)
+        return CGSize(width: o.width + 40, height: o.height + 28)
+    }
 
     let state = NotchState()
     let music = MusicService()
@@ -49,6 +52,7 @@ final class NotchController {
     private var enteredAt: Date?
     private var leftAt: Date?
     private var releasedAt: Date?
+    private var tabSub: AnyCancellable?
 
     init() {
         let root = NotchRootView()
@@ -66,6 +70,9 @@ final class NotchController {
         panel.contentView = NSHostingView(rootView: root)
         reposition()
         panel.orderFrontRegardless()
+
+        // $tab срабатывает до смены значения, поэтому берём вкладку из аргумента.
+        tabSub = state.$tab.removeDuplicates().sink { [weak self] tab in self?.tabChanged(to: tab) }
 
         screenshots.onNew = { [weak self] url in
             guard let self else { return }
@@ -182,9 +189,27 @@ final class NotchController {
             // Экран без чёлки: рисуем небольшую «псевдо-чёлку» высотой со строку меню.
             state.notchSize = CGSize(width: 185, height: max(24, f.maxY - s.visibleFrame.maxY))
         }
-        let w = Self.windowSize
-        panel.setFrame(NSRect(x: f.midX - w.width / 2, y: f.maxY - w.height, width: w.width, height: w.height),
-                       display: true)
+        applyFrame(for: state.tab)
+    }
+
+    private func applyFrame(for tab: Tab) {
+        let f = screen.frame
+        let w = windowSize(for: tab)
+        let frame = NSRect(x: f.midX - w.width / 2, y: f.maxY - w.height, width: w.width, height: w.height)
+        if panel.frame != frame { panel.setFrame(frame, display: true) }
+    }
+
+    /// Окно растёт сразу, чтобы анимация панели не обрезалась; уменьшается, когда анимация закончилась.
+    private func tabChanged(to tab: Tab) {
+        let new = windowSize(for: tab)
+        if new.height >= panel.frame.height - 0.5 {
+            applyFrame(for: tab)
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+            guard let self, self.state.tab == tab else { return }
+            self.applyFrame(for: tab)
+        }
     }
 
     private func tick() {
@@ -208,7 +233,7 @@ final class NotchController {
                 open(tab: nil)
             }
         } else {
-            let o = Self.openSize
+            let o = state.openSize
             let area = NSRect(x: f.midX - o.width / 2, y: f.maxY - o.height, width: o.width, height: o.height + 8)
                 .insetBy(dx: -24, dy: -24)
             if area.contains(p) {

@@ -51,6 +51,9 @@ enum Tab: String, CaseIterable, Identifiable {
 final class NotchState: ObservableObject {
     @Published var isOpen = false
     @Published var tab: Tab = .music
+    /// Размер открытой панели зависит от вкладки: «Агенты» выше остальных.
+    var openSize: CGSize { Self.openSize(for: tab) }
+    static func openSize(for tab: Tab) -> CGSize { CGSize(width: 660, height: tab == .agents ? 420 : 220) }
     @Published var notchSize = CGSize(width: 185, height: 32)
     @Published var isDropTargeted = false
     /// Не закрывать панель, пока пользователь что-то редактирует.
