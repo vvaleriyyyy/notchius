@@ -74,7 +74,9 @@ final class NotchState: ObservableObject {
     /// Тащим файлы с собственной полки — карточки действий не показываем.
     var internalDrag = false
     /// Кнопка вкладки, которую сейчас перетаскивают (общая для обеих колонок).
-    var draggingTab: Tab?
+    @Published var draggingTab: Tab?
+    /// Рамки кнопок вкладок в координатах панели — чтобы понять, над какой кнопкой тащат.
+    var tabFrames: [Tab: CGRect] = [:]
     /// Карточка «брось на действие» под курсором и рамки карточек (для подсветки и броска).
     @Published var hoveredDropAction: DropAction?
     var dropFrames: [DropAction: CGRect] = [:]

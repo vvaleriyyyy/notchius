@@ -197,11 +197,24 @@ private struct Sidebar: View {
             VStack(spacing: spacing) {
                 ForEach(tabs) { tab in
                     button(tab, side: side)
-                        .onDrag {
-                            state.draggingTab = tab
-                            return NSItemProvider(object: tab.rawValue as NSString)
-                        }
-                        .onDrop(of: [.plainText], delegate: TabDropDelegate(target: tab, state: state))
+                        .background(GeometryReader { g in
+                            Color.clear
+                                .onAppear { state.tabFrames[tab] = g.frame(in: .named(NotchRootView.space)) }
+                                .onChange(of: g.frame(in: .named(NotchRootView.space))) { _, f in state.tabFrames[tab] = f }
+                        })
+                        .scaleEffect(state.draggingTab == tab ? 1.12 : 1)
+                        .zIndex(state.draggingTab == tab ? 1 : 0)
+                        // Свой жест вместо onDrag: системный drag-and-drop в панели работает ненадёжно.
+                        .gesture(
+                            DragGesture(minimumDistance: 6, coordinateSpace: .named(NotchRootView.space))
+                                .onChanged { g in
+                                    if state.draggingTab != tab { state.draggingTab = tab }
+                                    if let target = state.tabFrames.first(where: { $0.key != tab && $0.value.contains(g.location) })?.key {
+                                        state.move(tab, to: target)
+                                    }
+                                }
+                                .onEnded { _ in state.draggingTab = nil }
+                        )
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height) // по центру по вертикали
@@ -222,37 +235,16 @@ private struct Sidebar: View {
 
     private func button(_ tab: Tab, side: CGFloat) -> some View {
         let selected = state.tab == tab
-        return Button {
-            state.tab = tab
-        } label: {
-            tabIcon(tab, side: side)
-                .frame(width: side + 4, height: side)
-                .foregroundStyle(selected ? .black : Theme.secondary)
-                .background(
-                    RoundedRectangle(cornerRadius: side * 0.3, style: .continuous)
-                        .fill(selected ? Color.white : .clear)
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help("\(tab.name) — перетащите, чтобы поменять порядок")
-    }
-}
-
-private struct TabDropDelegate: DropDelegate {
-    let target: Tab
-    let state: NotchState
-
-    func dropEntered(info: DropInfo) {
-        guard let dragging = state.draggingTab, dragging != target else { return }
-        state.move(dragging, to: target)
-    }
-
-    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
-
-    func performDrop(info: DropInfo) -> Bool {
-        state.draggingTab = nil
-        return true
+        return tabIcon(tab, side: side)
+            .frame(width: side + 4, height: side)
+            .foregroundStyle(selected ? .black : Theme.secondary)
+            .background(
+                RoundedRectangle(cornerRadius: side * 0.3, style: .continuous)
+                    .fill(selected ? Color.white : .clear)
+            )
+            .contentShape(Rectangle())
+            .onTapGesture { state.tab = tab }
+            .help("\(tab.name) — перетащите, чтобы поменять порядок")
     }
 }
 
