@@ -133,7 +133,7 @@ final class NotchController {
         preview.onClose = { [weak self] in
             guard let self, self.state.isOpen else { return }
             self.state.peekUntil = Date().addingTimeInterval(1.5)
-            self.panel.makeKey()
+            self.panel.makeKeyAndOrderFront(nil)
         }
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
@@ -147,6 +147,7 @@ final class NotchController {
         // Открытый просмотр закрывается пробелом и Esc, а панель остаётся на месте.
         if preview.isVisible, esc || space {
             preview.close()
+            panel.makeKeyAndOrderFront(nil)
             return true
         }
         guard state.isOpen else { return false }

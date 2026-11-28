@@ -57,7 +57,10 @@ final class ShelfPreview: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDele
     func end(_ panel: QLPreviewPanel) {
         panel.dataSource = nil
         panel.delegate = nil
-        DispatchQueue.main.async { [weak self] in
+        onClose()
+        // Окно гаснет с анимацией и всё это время считается видимым,
+        // поэтому повторяем, когда оно точно исчезло.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
             guard let self, !self.isVisible else { return }
             self.onClose()
         }
