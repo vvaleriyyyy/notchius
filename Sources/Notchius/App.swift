@@ -1,4 +1,5 @@
 import AppKit
+import Quartz
 
 @main
 enum NotchiusApp {
@@ -18,6 +19,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = Self.makeMainMenu()
         controller = NotchController()
     }
+
+    override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { true }
+    override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) { ShelfPreview.shared.begin(panel) }
+    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) { ShelfPreview.shared.end(panel) }
 
     /// У приложения без Dock меню не видно, но без меню «Правка»
     /// не работают ⌘V/⌘C/⌘X/⌘A/⌘Z в текстовых полях.

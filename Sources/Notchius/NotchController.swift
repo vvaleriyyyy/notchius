@@ -1,6 +1,5 @@
 import AppKit
 import Carbon
-import Quartz
 import SwiftUI
 
 final class NotchPanel: NSPanel {
@@ -22,12 +21,6 @@ final class NotchPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
-
-    weak var preview: ShelfPreview?
-
-    override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { preview != nil }
-    override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) { preview?.begin(panel) }
-    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) { preview?.end(panel) }
 }
 
 final class NotchController {
@@ -48,7 +41,7 @@ final class NotchController {
     let agents = AgentsService()
 
     private let grabber = TextGrabber()
-    private let preview = ShelfPreview()
+    private let preview = ShelfPreview.shared
     private var grabHotKey: HotKey?
 
     private let panel = NotchPanel()
@@ -136,7 +129,6 @@ final class NotchController {
             guard let self, self.state.isOpen, !self.state.isPinned else { return }
             self.close()
         }
-        panel.preview = preview
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
             return self.handleKey(event) ? nil : event

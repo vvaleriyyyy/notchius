@@ -4,6 +4,8 @@ import Quartz
 /// Системный Quick Look для файлов с полки — то же окно, что по пробелу в Finder
 /// (с Live Text: текст на картинке можно выделить и скопировать).
 final class ShelfPreview: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegate {
+    static let shared = ShelfPreview()
+
     private var urls: [URL] = []
 
     var isVisible: Bool {
@@ -33,7 +35,9 @@ final class ShelfPreview: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDele
         QLPreviewPanel.shared().orderOut(nil)
     }
 
-    // Окно чёлки передаёт управление просмотром сюда (см. NotchPanel).
+    // Quick Look ищет, кто им управляет, по цепочке ответчиков. Клик внутри просмотра
+    // забирает фокус у чёлки, поэтому управление держит делегат приложения (см. AppDelegate) —
+    // иначе просмотр теряет хозяина и закрывается.
     func begin(_ panel: QLPreviewPanel) {
         panel.dataSource = self
         panel.delegate = self
