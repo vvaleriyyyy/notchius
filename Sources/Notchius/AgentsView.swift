@@ -61,8 +61,13 @@ struct AgentsContent: View {
     @State private var focus: Focus?
     @State private var draggingID: String?
 
-    private var shown: [AgentSession] { prefs.ordered(sessions).filter { !prefs.isHidden($0) } }
-    private var hiddenSessions: [AgentSession] { prefs.ordered(sessions).filter { prefs.isHidden($0) } }
+    /// Сессии, где никто не работает дольше 30 минут, убираем сами — они только занимают место.
+    private var recent: [AgentSession] {
+        let limit = Date().addingTimeInterval(-30 * 60)
+        return prefs.ordered(sessions).filter { $0.isActive || $0.lastActivity > limit }
+    }
+    private var shown: [AgentSession] { recent.filter { !prefs.isHidden($0) } }
+    private var hiddenSessions: [AgentSession] { recent.filter { prefs.isHidden($0) } }
 
     private var session: AgentSession? {
         shown.first { $0.id == selectedID } ?? shown.first
@@ -72,8 +77,8 @@ struct AgentsContent: View {
         Group {
             if !hasAccess {
                 noAccess
-            } else if sessions.isEmpty {
-                EmptyHint(icon: "person.3", title: "Нет сессий Claude Code за последние 6 часов")
+            } else if recent.isEmpty {
+                EmptyHint(icon: "person.3", title: "Нет активных сессий Claude Code за последние 30 минут")
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     topBar(session)
