@@ -98,6 +98,7 @@ private struct PanelContent: View {
                 .frame(height: state.notchSize.height)
             HStack(alignment: .top, spacing: 14) {
                 Sidebar(tabs: leftTabs)
+                    .frame(height: sidebarHeight)
                 Group {
                     if state.fileDragActive && !state.internalDrag {
                         DropActionsView()
@@ -120,6 +121,7 @@ private struct PanelContent: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 if !rightTabs.isEmpty {
                     Sidebar(tabs: rightTabs)
+                        .frame(height: sidebarHeight)
                 }
             }
             .animation(.easeInOut(duration: 0.16), value: state.tab)
@@ -129,6 +131,11 @@ private struct PanelContent: View {
         .padding(.horizontal, 18)
         .padding(.bottom, 14)
         .foregroundStyle(.white)
+    }
+
+    /// Колонки кнопок всегда высотой как у обычной панели — на высокой вкладке «Агенты» кнопки не съезжают.
+    private var sidebarHeight: CGFloat {
+        NotchState.openSize(for: .music).height - state.notchSize.height - 6 - 14
     }
 
     /// При 5+ кнопках делим их на две колонки по бокам, чтобы кнопки были крупнее.
