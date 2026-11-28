@@ -9,6 +9,8 @@ final class ShelfPreview: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDele
     private var urls: [URL] = []
     /// Просмотр закрылся любым способом (пробел, Esc, крестик).
     var onClose: () -> Void = {}
+    /// Показ, который мы открыли и ещё не обработали его закрытие.
+    private var isShown = false
 
     var isVisible: Bool {
         QLPreviewPanel.sharedPreviewPanelExists() && QLPreviewPanel.shared().isVisible
@@ -21,6 +23,7 @@ final class ShelfPreview: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDele
         }
         guard !urls.isEmpty, let panel = QLPreviewPanel.shared() else { return }
         self.urls = urls
+        isShown = true
         // Live Text, ⌘C и стрелки работают, только когда окно просмотра в фокусе.
         // Вежливый activate() система может проигнорировать — тогда клавиши уходят в чужое приложение.
         NSApp.activate(ignoringOtherApps: true)
@@ -57,13 +60,17 @@ final class ShelfPreview: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDele
     func end(_ panel: QLPreviewPanel) {
         panel.dataSource = nil
         panel.delegate = nil
+        finishIfHidden()
+        // Окно гаснет с анимацией и всё это время считается видимым — проверяем ещё раз позже.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.finishIfHidden() }
+    }
+
+    /// Закрытие обрабатываем ровно один раз: возврат фокуса снова дёргает begin/end,
+    /// и без флага вышел бы бесконечный круг.
+    private func finishIfHidden() {
+        guard isShown, !isVisible else { return }
+        isShown = false
         onClose()
-        // Окно гаснет с анимацией и всё это время считается видимым,
-        // поэтому повторяем, когда оно точно исчезло.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-            guard let self, !self.isVisible else { return }
-            self.onClose()
-        }
     }
 
     func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int {

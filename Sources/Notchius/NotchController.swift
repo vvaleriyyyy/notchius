@@ -132,7 +132,6 @@ final class NotchController {
         // После просмотра клавиатура возвращается в панель — пробел снова откроет файл.
         preview.onClose = { [weak self] in
             guard let self, self.state.isOpen else { return }
-            self.state.peekUntil = Date().addingTimeInterval(1.5)
             self.panel.makeKeyAndOrderFront(nil)
         }
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
