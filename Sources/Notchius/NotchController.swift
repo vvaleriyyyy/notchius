@@ -71,8 +71,11 @@ final class NotchController {
         reposition()
         panel.orderFrontRegardless()
 
-        // $tab срабатывает до смены значения, поэтому берём вкладку из аргумента.
-        tabSub = state.$tab.removeDuplicates().sink { [weak self] tab in self?.tabChanged(to: tab) }
+        // $tab срабатывает до смены значения. Если менять окно прямо тут, setFrame перерисует
+        // SwiftUI со старой вкладкой и обновление потеряется — поэтому ждём следующего прохода.
+        tabSub = state.$tab.removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] tab in self?.tabChanged(to: tab) }
 
         screenshots.onNew = { [weak self] url in
             guard let self else { return }
